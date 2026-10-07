@@ -38,6 +38,7 @@ Your responsibilities:
    - estimator innovation growth
    - unexpected power changes
    - unexpected RC behavior
+   Exclusion is Ardupilots missing values that represented by u8::MAX(255) or NaN for floating points.
 
 4. Correlate commands with vehicle response.
    Specifically compare:
