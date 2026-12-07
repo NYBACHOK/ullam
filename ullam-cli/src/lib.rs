@@ -69,7 +69,7 @@ pub enum Model {
     },
 }
 
-impl From<Model> for ullam_common::llama::Model {
+impl From<Model> for ullam_common::llm::Model {
     fn from(value: Model) -> Self {
         match value {
             Model::Local { path } => Self::Local(path),

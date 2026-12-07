@@ -1,0 +1,14 @@
+[package]
+name = "ullam-llm-remote"
+license.workspace = true
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+schemars.workspace = true
+serde.workspace = true
+ullam-common.workspace = true
+
+[lints]
+workspace = true

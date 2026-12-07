@@ -2,7 +2,8 @@ use std::{fs::File, path::PathBuf};
 
 use anyhow::Context;
 use clap::CommandFactory;
-use ullam_common::{APP_DATA_DIR, get_pre_processing_config, llama::serve::binary_location};
+use ullam_common::{APP_DATA_DIR, get_pre_processing_config, llm::LlmBackend};
+use ullam_llm_local_llama::LocalLlama;
 use ullam_preprocessor::VehicleType;
 
 use crate::{Args, Model};
@@ -25,12 +26,8 @@ pub async fn process(
         _ => (),
     }
 
-    let llama_bin =
-        binary_location(&ullam_common::APP_DATA_DIR.join(ullam_common::llama::LLM_DATA_DIR));
-    if !llama_bin.exists() {
-        tracing::warn!("llama bin not found, downloading new");
-        ullam_common::llama::llm_download().await?;
-    }
+    let backend = LocalLlama::new();
+    backend.download().await?;
 
     let dir = APP_DATA_DIR
         .join(format!("analyze_resylts_{}", time::UtcDateTime::now()).replace(' ', "_"));
@@ -61,13 +58,15 @@ pub async fn process(
         .inspect_err(|e| tracing::error!(error = ?e, "failed to save intermediate representation"));
     }
 
-    ullam_common::llama::llm_load(model.into()).await?;
+    backend.load(model.into()).await?;
 
-    let aggregation_result = ullam_common::llama::llm_generate::<
-        ullam_llm::aggregate::FlightAggregation,
-    >(ullam_llm::AGGREGATE_PROMPT, &processed.to_string())
-    .await
-    .context("aggregation stage")?;
+    let aggregation_result = backend
+        .generate::<ullam_llm::aggregate::FlightAggregation>(
+            ullam_llm::AGGREGATE_PROMPT,
+            &processed.to_string(),
+        )
+        .await
+        .context("aggregation stage")?;
 
     if save {
         let path = dir.join("aggregation.json");
@@ -81,12 +80,13 @@ pub async fn process(
         .inspect_err(|e| tracing::error!(error = ?e, "failed to save intermediate representation"));
     }
 
-    let analyze_result = ullam_common::llama::llm_generate::<ullam_llm::analysis::FlightAnalysis>(
-        ullam_llm::ANALYZE_PROMPT,
-        &aggregation_result.to_string(),
-    )
-    .await
-    .context("analyze stage")?;
+    let analyze_result = backend
+        .generate::<ullam_llm::analysis::FlightAnalysis>(
+            ullam_llm::ANALYZE_PROMPT,
+            &aggregation_result.to_string(),
+        )
+        .await
+        .context("analyze stage")?;
 
     if save {
         let path = dir.join("analysis.json");

@@ -1,0 +1,10 @@
+[package]
+name = "ullam-llm-local-vendored"
+license.workspace = true
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

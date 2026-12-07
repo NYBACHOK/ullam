@@ -3198,12 +3198,37 @@ dependencies = [
  "tracing-subscriber",
  "ullam-common",
  "ullam-llm",
+ "ullam-llm-local-llama",
  "ullam-parser",
  "ullam-preprocessor",
 ]
 
 [[package]]
 name = "ullam-common"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "dirs 7.0.0",
+ "hf-hub",
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "ullam-preprocessor",
+]
+
+[[package]]
+name = "ullam-llm"
+version = "0.2.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "ullam-preprocessor",
+]
+
+[[package]]
+name = "ullam-llm-local-llama"
 version = "0.2.0"
 dependencies = [
  "anyhow",
@@ -3220,18 +3245,23 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
- "ullam-preprocessor",
+ "ullam-common",
  "url",
  "zip",
 ]
 
 [[package]]
-name = "ullam-llm"
+name = "ullam-llm-local-vendored"
+version = "0.2.0"
+
+[[package]]
+name = "ullam-llm-remote"
 version = "0.2.0"
 dependencies = [
+ "anyhow",
  "schemars",
  "serde",
- "ullam-preprocessor",
+ "ullam-common",
 ]
 
 [[package]]

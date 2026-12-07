@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["ullam-cli", "ullam-common", "ullam-llm", "ullam-parser", "ullam-preprocessor"]
+members = ["ullam-cli", "ullam-common", "ullam-llm", "ullam-llm-local-llama", "ullam-llm-local-vendored", "ullam-llm-remote", "ullam-parser", "ullam-preprocessor"]
 
 [workspace.package]
 license = "MIT"
@@ -63,6 +63,7 @@ ullam-common = { path = "./ullam-common" }
 ullam-parser = { path = "./ullam-parser" }
 ullam-preprocessor = { path = "./ullam-preprocessor" }
 ullam-llm = { path = "./ullam-llm" }
+ullam-llm-local-llama = { path = "./ullam-llm-local-llama" }
 
 [workspace.lints.rust]
 rust_2018_idioms = "deny"

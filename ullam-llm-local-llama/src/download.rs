@@ -1,6 +1,7 @@
 use std::path::Path;
 
-use crate::errors::BetterIoError;
+use ullam_common::errors::BetterIoError;
+
 use crate::gh_release_reader::DownloadError;
 
 const GH_RELEASE_LINK: &str = "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest";
@@ -90,10 +91,10 @@ pub async fn download(
 
     unpack_archive(&archive_location, target_dir.as_ref())?;
 
-    let dirs = std::fs::read_dir(&target_dir)
+    let mut dirs = std::fs::read_dir(&target_dir)
         .map_err(|e| BetterIoError::new(target_dir.as_ref(), "open list in result dir", e))?;
 
-    for dir in dirs {
+    if let Some(dir) = dirs.next() {
         let dir =
             dir.map_err(|e| BetterIoError::new(target_dir.as_ref(), "open resulting dir", e))?;
 
@@ -105,7 +106,7 @@ pub async fn download(
             )
         })?;
 
-        break; // there should be single dir
+        // there should be a single directory in the archive
     }
 
     Ok(())
