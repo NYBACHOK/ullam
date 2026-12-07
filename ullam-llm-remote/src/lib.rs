@@ -7,12 +7,13 @@ use async_openai::{
         CreateChatCompletionRequestArgs, ResponseFormat, ResponseFormatJsonSchema,
     },
 };
-use ullam_common::llm::LlmBackend;
+use ullam_common::llm::{LlmBackend, ReasoningEffort as LlmReasoningEffort};
 
 /// LLM backend for remote OpenAI-compatible providers.
 pub struct RemoteLlm {
     client: OpenAIClient<OpenAIConfig>,
     model: String,
+    reasoning_effort: LlmReasoningEffort,
 }
 
 impl RemoteLlm {
@@ -24,12 +25,14 @@ impl RemoteLlm {
         api_key: impl Into<String>,
         url: impl Into<String>,
         model: impl Into<String>,
+        reasoning_effort: LlmReasoningEffort,
     ) -> Self {
         let config = OpenAIConfig::new().with_api_base(url).with_api_key(api_key);
 
         Self {
             client: OpenAIClient::with_config(config),
             model: model.into(),
+            reasoning_effort,
         }
     }
 }
@@ -60,7 +63,8 @@ impl LlmBackend for RemoteLlm {
             },
         };
 
-        let request = CreateChatCompletionRequestArgs::default()
+        let mut request = CreateChatCompletionRequestArgs::default();
+        request
             .model(self.model.clone())
             .messages([
                 ChatCompletionRequestSystemMessageArgs::default()
@@ -73,7 +77,9 @@ impl LlmBackend for RemoteLlm {
                     .into(),
             ])
             .response_format(response_format)
-            .build()?;
+            .reasoning_effort(self.reasoning_effort);
+
+        let request = request.build()?;
 
         let mut response = self.client.chat().create(request).await?;
 

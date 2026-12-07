@@ -19,6 +19,10 @@ pub struct Args {
     #[arg(long, required = false, global = true, default_value_t = VehicleType::Plane)]
     pub vehicle_type: VehicleType,
 
+    /// Reasoning effort hint for reasoning-capable models.
+    #[arg(long, global = true, required = false, default_value = "none")]
+    pub reasoning_effort: ReasoningEffort,
+
     #[arg(long, global = true, required = false, default_value_t = default_log_level())]
     pub log_level: tracing::Level,
 }
@@ -80,4 +84,29 @@ pub enum Backend {
         #[arg(default_value_t = String::from("gpt-4o-mini"))]
         model: String,
     },
+}
+
+#[derive(clap_derive::ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReasoningEffort {
+    None,
+    Minimal,
+    Low,
+    Medium,
+    High,
+    Xhigh,
+    Max,
+}
+
+impl From<ReasoningEffort> for ullam_common::llm::ReasoningEffort {
+    fn from(value: ReasoningEffort) -> Self {
+        match value {
+            ReasoningEffort::None => Self::None,
+            ReasoningEffort::Minimal => Self::Minimal,
+            ReasoningEffort::Low => Self::Low,
+            ReasoningEffort::Medium => Self::Medium,
+            ReasoningEffort::High => Self::High,
+            ReasoningEffort::Xhigh => Self::Xhigh,
+            ReasoningEffort::Max => Self::Max,
+        }
+    }
 }

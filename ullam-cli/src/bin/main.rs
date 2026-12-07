@@ -13,6 +13,7 @@ async fn main() -> anyhow::Result<()> {
         command,
         save,
         vehicle_type,
+        reasoning_effort,
         ..
     } = <Args as clap::Parser>::parse();
 
@@ -30,7 +31,14 @@ async fn main() -> anyhow::Result<()> {
 
     match command {
         ullam_cli::Subcommand::Llm(backend) => {
-            llm::process(backend, ardupilot_file, vehicle_type, save).await?;
+            llm::process(
+                backend,
+                ardupilot_file,
+                vehicle_type,
+                reasoning_effort,
+                save,
+            )
+            .await?;
         }
         ullam_cli::Subcommand::IR { output } => {
             let output = match output {

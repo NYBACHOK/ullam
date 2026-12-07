@@ -13,14 +13,14 @@ use async_openai::{
     config::OpenAIConfig,
     types::chat::{
         ChatCompletionRequestSystemMessageArgs, ChatCompletionRequestUserMessageArgs,
-        CreateChatCompletionRequestArgs, ReasoningEffort, ResponseFormat, ResponseFormatJsonSchema,
+        CreateChatCompletionRequestArgs, ResponseFormat, ResponseFormatJsonSchema,
     },
 };
 use tokio::process::Child;
 use ullam_common::{
     APP_DATA_DIR,
     hf_progress_logger::ChunkProgressLogger,
-    llm::{LlmBackend, Model},
+    llm::{LlmBackend, Model, ReasoningEffort as LlmReasoningEffort},
 };
 
 mod download;
@@ -38,6 +38,7 @@ const TIMEOUT: Duration = Duration::from_mins(1);
 pub struct LocalLlama {
     data_dir: PathBuf,
     model: Model,
+    reasoning_effort: LlmReasoningEffort,
     child: Mutex<Option<Child>>,
     is_loaded: AtomicBool,
     client: OpenAIClient<OpenAIConfig>,
@@ -45,12 +46,16 @@ pub struct LocalLlama {
 
 impl LocalLlama {
     #[must_use]
-    pub fn new(model: Model) -> Self {
-        Self::with_data_dir(APP_DATA_DIR.join(LLM_DATA_DIR), model)
+    pub fn new(model: Model, reasoning_effort: LlmReasoningEffort) -> Self {
+        Self::with_data_dir(APP_DATA_DIR.join(LLM_DATA_DIR), model, reasoning_effort)
     }
 
     #[must_use]
-    pub fn with_data_dir(dir: impl Into<PathBuf>, model: Model) -> Self {
+    pub fn with_data_dir(
+        dir: impl Into<PathBuf>,
+        model: Model,
+        reasoning_effort: LlmReasoningEffort,
+    ) -> Self {
         let config = OpenAIConfig::new()
             .with_api_base(LLM_API_BASE)
             .with_api_key("not-needed-for-local");
@@ -58,6 +63,7 @@ impl LocalLlama {
         Self {
             data_dir: dir.into(),
             model,
+            reasoning_effort,
             child: Mutex::new(None),
             is_loaded: AtomicBool::new(false),
             client: OpenAIClient::with_config(config),
@@ -167,7 +173,8 @@ impl LlmBackend for LocalLlama {
             },
         };
 
-        let request = CreateChatCompletionRequestArgs::default()
+        let mut request = CreateChatCompletionRequestArgs::default();
+        request
             .messages([
                 ChatCompletionRequestSystemMessageArgs::default()
                     .content(system_prompt)
@@ -179,8 +186,9 @@ impl LlmBackend for LocalLlama {
                     .into(),
             ])
             .response_format(response_format)
-            .reasoning_effort(ReasoningEffort::Medium)
-            .build()?;
+            .reasoning_effort(self.reasoning_effort);
+
+        let request = request.build()?;
 
         let mut response = self.client.chat().create(request).await?;
 

@@ -16,6 +16,34 @@ pub enum Model {
     },
 }
 
+/// Optional reasoning effort hint for reasoning-capable models.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ReasoningEffort {
+    /// Do not request a specific reasoning effort.
+    #[default]
+    None,
+    Minimal,
+    Low,
+    Medium,
+    High,
+    Xhigh,
+    Max,
+}
+
+impl From<ReasoningEffort> for async_openai::types::chat::ReasoningEffort {
+    fn from(value: ReasoningEffort) -> Self {
+        match value {
+            ReasoningEffort::None => Self::None,
+            ReasoningEffort::Minimal => Self::Minimal,
+            ReasoningEffort::Low => Self::Low,
+            ReasoningEffort::Medium => Self::Medium,
+            ReasoningEffort::High => Self::High,
+            ReasoningEffort::Xhigh => Self::Xhigh,
+            ReasoningEffort::Max => Self::Max,
+        }
+    }
+}
+
 /// Unified interface implemented by every LLM backend.
 ///
 /// Backends are expected to manage their own resources (server process, HTTP

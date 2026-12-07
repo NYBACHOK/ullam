@@ -12,6 +12,7 @@ tracing.workspace = true
 thiserror.workspace = true
 anyhow.workspace = true
 
+async-openai = { workspace = true, features = ["chat-completion-types"] }
 dirs.workspace = true
 hf-hub.workspace = true
 serde.workspace = true

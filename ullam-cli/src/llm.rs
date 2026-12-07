@@ -13,12 +13,13 @@ use ullam_llm_local_llama::LocalLlama;
 use ullam_llm_remote::RemoteLlm;
 use ullam_preprocessor::VehicleType;
 
-use crate::{Args, Backend};
+use crate::{Args, Backend, ReasoningEffort};
 
 pub async fn process(
     backend: Backend,
     ardupilot_file: PathBuf,
     venicle_type: VehicleType,
+    reasoning_effort: ReasoningEffort,
     save: bool,
 ) -> anyhow::Result<()> {
     match &backend {
@@ -63,12 +64,16 @@ pub async fn process(
     }
 
     let processed = processed.to_string();
+    let reasoning_effort = ullam_common::llm::ReasoningEffort::from(reasoning_effort);
 
     match backend {
-        Backend::Local { path } => run_local(Model::Local(path), &processed, save, &dir).await,
+        Backend::Local { path } => {
+            run_local(Model::Local(path), reasoning_effort, &processed, save, &dir).await
+        }
         Backend::HuggingFace { model, owner, repo } => {
             run_local(
                 Model::HuggingFace { model, owner, repo },
+                reasoning_effort,
                 &processed,
                 save,
                 &dir,
@@ -80,15 +85,21 @@ pub async fn process(
             url,
             model,
         } => {
-            let backend = RemoteLlm::new(api_key, url, model);
+            let backend = RemoteLlm::new(api_key, url, model, reasoning_effort);
 
             analyze(&backend, &processed, save, &dir).await
         }
     }
 }
 
-async fn run_local(model: Model, processed: &str, save: bool, dir: &Path) -> anyhow::Result<()> {
-    let backend = LocalLlama::new(model);
+async fn run_local(
+    model: Model,
+    reasoning_effort: ullam_common::llm::ReasoningEffort,
+    processed: &str,
+    save: bool,
+    dir: &Path,
+) -> anyhow::Result<()> {
+    let backend = LocalLlama::new(model, reasoning_effort);
 
     backend.download().await?;
     backend.load().await?;

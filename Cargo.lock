@@ -3209,6 +3209,7 @@ name = "ullam-common"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "async-openai",
  "dirs 7.0.0",
  "hf-hub",
  "schemars",
