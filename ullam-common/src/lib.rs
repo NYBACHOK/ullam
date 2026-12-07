@@ -3,9 +3,8 @@ use std::{path::PathBuf, sync::LazyLock};
 use anyhow::Context;
 
 pub mod errors;
-mod gh_release_reader;
-mod hf_progress_logger;
-pub mod llama;
+pub mod hf_progress_logger;
+pub mod llm;
 
 pub static APP_DATA_DIR: LazyLock<PathBuf> = LazyLock::new(|| {
     const BUNDLE_ID: &str = "ullam";

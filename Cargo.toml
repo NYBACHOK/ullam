@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["ullam-cli", "ullam-common", "ullam-llm", "ullam-parser", "ullam-preprocessor"]
+members = ["ullam-cli", "ullam-common", "ullam-llm", "ullam-llm-local-llama", "ullam-llm-local-vendored", "ullam-llm-remote", "ullam-parser", "ullam-preprocessor"]
 
 [workspace.package]
 license = "MIT"
@@ -63,15 +63,17 @@ ullam-common = { path = "./ullam-common" }
 ullam-parser = { path = "./ullam-parser" }
 ullam-preprocessor = { path = "./ullam-preprocessor" }
 ullam-llm = { path = "./ullam-llm" }
+ullam-llm-local-llama = { path = "./ullam-llm-local-llama" }
+ullam-llm-remote = { path = "./ullam-llm-remote" }
+
 
 [workspace.lints.rust]
-rust_2018_idioms = "deny"
+rust_2018_idioms =  { level = "deny", priority = 2 }
 # missing_docs = "deny"
 missing_debug_implementations = "allow"
-future_incompatible = "deny"
-unsafe-code = "deny"
+unsafe_code = "deny"
 
 [workspace.lints.clippy]
 unused_async = "deny"
-pedantic = "warn"
+pedantic  = { level = "warn", priority = 1 }
 unwrap_used = "warn"

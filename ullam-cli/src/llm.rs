@@ -1,20 +1,29 @@
-use std::{fs::File, path::PathBuf};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 use anyhow::Context;
 use clap::CommandFactory;
-use ullam_common::{APP_DATA_DIR, get_pre_processing_config, llama::serve::binary_location};
+use ullam_common::{
+    APP_DATA_DIR, get_pre_processing_config,
+    llm::{LlmBackend, Model},
+};
+use ullam_llm_local_llama::LocalLlama;
+use ullam_llm_remote::RemoteLlm;
 use ullam_preprocessor::VehicleType;
 
-use crate::{Args, Model};
+use crate::{Args, Backend, ReasoningEffort};
 
 pub async fn process(
-    model: Model,
+    backend: Backend,
     ardupilot_file: PathBuf,
     venicle_type: VehicleType,
+    reasoning_effort: ReasoningEffort,
     save: bool,
 ) -> anyhow::Result<()> {
-    match &model {
-        Model::Local { path } if !path.ends_with(".gguf") => {
+    match &backend {
+        Backend::Local { path } if !path.ends_with(".gguf") => {
             Args::command()
                 .error(
                     clap::error::ErrorKind::InvalidValue,
@@ -23,13 +32,6 @@ pub async fn process(
                 .exit();
         }
         _ => (),
-    }
-
-    let llama_bin =
-        binary_location(&ullam_common::APP_DATA_DIR.join(ullam_common::llama::LLM_DATA_DIR));
-    if !llama_bin.exists() {
-        tracing::warn!("llama bin not found, downloading new");
-        ullam_common::llama::llm_download().await?;
     }
 
     let dir = APP_DATA_DIR
@@ -61,13 +63,60 @@ pub async fn process(
         .inspect_err(|e| tracing::error!(error = ?e, "failed to save intermediate representation"));
     }
 
-    ullam_common::llama::llm_load(model.into()).await?;
+    let processed = processed.to_string();
+    let reasoning_effort = ullam_common::llm::ReasoningEffort::from(reasoning_effort);
 
-    let aggregation_result = ullam_common::llama::llm_generate::<
-        ullam_llm::aggregate::FlightAggregation,
-    >(ullam_llm::AGGREGATE_PROMPT, &processed.to_string())
-    .await
-    .context("aggregation stage")?;
+    match backend {
+        Backend::Local { path } => {
+            run_local(Model::Local(path), reasoning_effort, &processed, save, &dir).await
+        }
+        Backend::HuggingFace { model, owner, repo } => {
+            run_local(
+                Model::HuggingFace { model, owner, repo },
+                reasoning_effort,
+                &processed,
+                save,
+                &dir,
+            )
+            .await
+        }
+        Backend::Remote {
+            api_key,
+            url,
+            model,
+        } => {
+            let backend = RemoteLlm::new(api_key, url, model, reasoning_effort);
+
+            analyze(&backend, &processed, save, &dir).await
+        }
+    }
+}
+
+async fn run_local(
+    model: Model,
+    reasoning_effort: ullam_common::llm::ReasoningEffort,
+    processed: &str,
+    save: bool,
+    dir: &Path,
+) -> anyhow::Result<()> {
+    let backend = LocalLlama::new(model, reasoning_effort);
+
+    backend.download().await?;
+    backend.load().await?;
+
+    analyze(&backend, processed, save, dir).await
+}
+
+async fn analyze<B: LlmBackend>(
+    backend: &B,
+    processed: &str,
+    save: bool,
+    dir: &Path,
+) -> anyhow::Result<()> {
+    let aggregation_result = backend
+        .generate::<ullam_llm::aggregate::FlightAggregation>(ullam_llm::AGGREGATE_PROMPT, processed)
+        .await
+        .context("aggregation stage")?;
 
     if save {
         let path = dir.join("aggregation.json");
@@ -81,12 +130,13 @@ pub async fn process(
         .inspect_err(|e| tracing::error!(error = ?e, "failed to save intermediate representation"));
     }
 
-    let analyze_result = ullam_common::llama::llm_generate::<ullam_llm::analysis::FlightAnalysis>(
-        ullam_llm::ANALYZE_PROMPT,
-        &aggregation_result.to_string(),
-    )
-    .await
-    .context("analyze stage")?;
+    let analyze_result = backend
+        .generate::<ullam_llm::analysis::FlightAnalysis>(
+            ullam_llm::ANALYZE_PROMPT,
+            &aggregation_result.to_string(),
+        )
+        .await
+        .context("analyze stage")?;
 
     if save {
         let path = dir.join("analysis.json");

@@ -2,7 +2,9 @@ use std::{path::Path, process::Stdio};
 
 use tokio::process::Child;
 
-use crate::errors::BetterIoError;
+use ullam_common::errors::BetterIoError;
+
+use crate::LLM_PORT;
 
 #[inline]
 #[must_use]
@@ -29,7 +31,8 @@ pub fn llama_serve(
         .kill_on_drop(true)
         .arg("-m")
         .arg(model_path.as_ref())
-        .args(["--port", "9931"])
+        .arg("--port")
+        .arg(LLM_PORT.to_string())
         .stderr(Stdio::inherit())
         .stdout(Stdio::inherit())
         .spawn()
