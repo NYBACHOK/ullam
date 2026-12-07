@@ -13,7 +13,7 @@ clap = "4.6"
 clap_derive = "4.6"
 
 # Async
-tokio = { version = "1.52", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1.54", features = ["rt-multi-thread", "macros"] }
 futures-util = "0.3"
 
 serde = { version = "1.0", features = ["derive"] }
@@ -38,7 +38,7 @@ ardupilot-binlog = { version = "0.2", features = ["serde"] }
 # io
 reqwest = { version = "0.13", features = ["json", "stream", "rustls"] }
 hf-hub = { version = "1.0", features = ["rustls-tls"] }
-async-openai = "0.42"
+async-openai = "0.43"
 
 # utils
 dirs = "7.0"
@@ -56,7 +56,7 @@ url = { version = "2.5" }
 # Llama unpack
 tar = "0.4"
 flate2 = "1.1"
-zip = "8.6"
+zip = "9.9"
 
 # local
 ullam-common = { path = "./ullam-common" }
