@@ -77,7 +77,7 @@ pub enum Backend {
         /// API key for the remote provider
         #[arg(required = true)]
         api_key: String,
-        /// Base URL of the OpenAI-compatible API (for example https://api.openai.com/v1)
+        /// Base URL of the OpenAI-compatible API (for example <https://api.openai.com/v1>)
         #[arg(required = true)]
         url: String,
         /// Model name to request from the provider

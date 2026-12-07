@@ -114,8 +114,7 @@ pub async fn release(
 
     let mut segments: Vec<String> = url
         .path_segments()
-        .map(|s| s.map(std::string::ToString::to_string).collect())
-        .unwrap_or_default();
+        .map_or_default(|s| s.map(std::string::ToString::to_string).collect());
 
     while let Some(last) = segments.last() {
         if last == "latest" || last == "releases" || last.is_empty() {
