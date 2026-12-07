@@ -1,30 +1,90 @@
-use ullam_common::llm::{LlmBackend, Model};
+use anyhow::Context;
+use async_openai::{
+    Client as OpenAIClient,
+    config::OpenAIConfig,
+    types::chat::{
+        ChatCompletionRequestSystemMessageArgs, ChatCompletionRequestUserMessageArgs,
+        CreateChatCompletionRequestArgs, ResponseFormat, ResponseFormatJsonSchema,
+    },
+};
+use ullam_common::llm::LlmBackend;
 
-/// Placeholder for a future remote LLM backend.
-///
-/// The interface is already wired through [`ullam_common::llm::LlmBackend`],
-/// but the remote implementation is not available yet.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct RemoteLlm;
+/// LLM backend for remote OpenAI-compatible providers.
+pub struct RemoteLlm {
+    client: OpenAIClient<OpenAIConfig>,
+    model: String,
+}
 
-#[allow(clippy::unused_async, clippy::unused_async_trait_impl)]
+impl RemoteLlm {
+    /// Create a remote backend for an OpenAI-compatible API.
+    ///
+    /// `url` must point to the API base (for example `https://api.openai.com/v1`).
+    #[must_use]
+    pub fn new(
+        api_key: impl Into<String>,
+        url: impl Into<String>,
+        model: impl Into<String>,
+    ) -> Self {
+        let config = OpenAIConfig::new().with_api_base(url).with_api_key(api_key);
+
+        Self {
+            client: OpenAIClient::with_config(config),
+            model: model.into(),
+        }
+    }
+}
+
 impl LlmBackend for RemoteLlm {
-    async fn download(&self) -> anyhow::Result<()> {
-        anyhow::bail!("remote LLM backend is not implemented yet")
+    fn download(&self) -> impl Future<Output = anyhow::Result<()>> {
+        std::future::ready(Ok(()))
     }
 
-    async fn load(&self, _model: Model) -> anyhow::Result<()> {
-        anyhow::bail!("remote LLM backend is not implemented yet")
+    fn load(&self) -> impl Future<Output = anyhow::Result<()>> {
+        std::future::ready(Ok(()))
     }
 
-    async fn unload(&self) -> anyhow::Result<()> {
-        anyhow::bail!("remote LLM backend is not implemented yet")
+    fn unload(&self) -> impl Future<Output = anyhow::Result<()>> {
+        std::future::ready(Ok(()))
     }
 
-    async fn generate<T>(&self, _system_prompt: &str, _user_prompt: &str) -> anyhow::Result<T>
+    async fn generate<T>(&self, system_prompt: &str, user_prompt: &str) -> anyhow::Result<T>
     where
         T: schemars::JsonSchema + serde::de::DeserializeOwned,
     {
-        anyhow::bail!("remote LLM backend is not implemented yet")
+        let response_format = ResponseFormat::JsonSchema {
+            json_schema: ResponseFormatJsonSchema {
+                name: "flight_analysis".to_string(),
+                description: Some("Evidence-based analysis of an ArduPilot flight log".to_string()),
+                schema: serde_json::to_value(schemars::schema_for!(T)).expect("never fails"),
+                strict: Some(true),
+            },
+        };
+
+        let request = CreateChatCompletionRequestArgs::default()
+            .model(self.model.clone())
+            .messages([
+                ChatCompletionRequestSystemMessageArgs::default()
+                    .content(system_prompt)
+                    .build()?
+                    .into(),
+                ChatCompletionRequestUserMessageArgs::default()
+                    .content(user_prompt)
+                    .build()?
+                    .into(),
+            ])
+            .response_format(response_format)
+            .build()?;
+
+        let mut response = self.client.chat().create(request).await?;
+
+        let msg = response
+            .choices
+            .pop()
+            .and_then(|c| c.message.content.clone())
+            .ok_or_else(|| {
+                anyhow::anyhow!("failed to retrieve any choice content from model response")
+            })?;
+
+        serde_json::from_str(&msg).context("deserialization of response")
     }
 }

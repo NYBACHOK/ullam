@@ -36,7 +36,7 @@ pub enum Subcommand {
     /// Full processing of BIN file with analysis by LLM of choice
     #[clap(name = "llm")]
     #[command(subcommand)]
-    Llm(Model),
+    Llm(Backend),
     /// Process BIN file and output only results of pre-processing stage to manual analysis
     #[clap(name = "ir")]
     IR {
@@ -47,7 +47,7 @@ pub enum Subcommand {
 }
 
 #[derive(clap_derive::Subcommand, Debug, Clone)]
-pub enum Model {
+pub enum Backend {
     /// Use an already downloaded model
     Local {
         /// The path to the model.
@@ -67,13 +67,17 @@ pub enum Model {
         #[arg(required = false, default_value_t = String::from("Ministral-3-14B-Reasoning-2512-GGUF"))]
         repo: String,
     },
-}
-
-impl From<Model> for ullam_common::llm::Model {
-    fn from(value: Model) -> Self {
-        match value {
-            Model::Local { path } => Self::Local(path),
-            Model::HuggingFace { model, owner, repo } => Self::HuggingFace { model, owner, repo },
-        }
-    }
+    /// Use a remote OpenAI-compatible provider
+    #[clap(name = "remote")]
+    Remote {
+        /// API key for the remote provider
+        #[arg(required = true)]
+        api_key: String,
+        /// Base URL of the OpenAI-compatible API (for example https://api.openai.com/v1)
+        #[arg(required = true)]
+        url: String,
+        /// Model name to request from the provider
+        #[arg(default_value_t = String::from("gpt-4o-mini"))]
+        model: String,
+    },
 }

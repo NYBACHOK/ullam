@@ -21,6 +21,7 @@ time.workspace = true
 ullam-common.workspace = true
 ullam-llm.workspace = true
 ullam-llm-local-llama.workspace = true
+ullam-llm-remote.workspace = true
 ullam-parser.workspace = true
 ullam-preprocessor.workspace = true
 

@@ -64,6 +64,7 @@ ullam-parser = { path = "./ullam-parser" }
 ullam-preprocessor = { path = "./ullam-preprocessor" }
 ullam-llm = { path = "./ullam-llm" }
 ullam-llm-local-llama = { path = "./ullam-llm-local-llama" }
+ullam-llm-remote = { path = "./ullam-llm-remote" }
 
 
 [workspace.lints.rust]

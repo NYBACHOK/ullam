@@ -3199,6 +3199,7 @@ dependencies = [
  "ullam-common",
  "ullam-llm",
  "ullam-llm-local-llama",
+ "ullam-llm-remote",
  "ullam-parser",
  "ullam-preprocessor",
 ]
@@ -3259,8 +3260,10 @@ name = "ullam-llm-remote"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "async-openai",
  "schemars",
  "serde",
+ "serde_json",
  "ullam-common",
 ]
 

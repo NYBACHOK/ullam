@@ -1,21 +1,28 @@
-use std::{fs::File, path::PathBuf};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 use anyhow::Context;
 use clap::CommandFactory;
-use ullam_common::{APP_DATA_DIR, get_pre_processing_config, llm::LlmBackend};
+use ullam_common::{
+    APP_DATA_DIR, get_pre_processing_config,
+    llm::{LlmBackend, Model},
+};
 use ullam_llm_local_llama::LocalLlama;
+use ullam_llm_remote::RemoteLlm;
 use ullam_preprocessor::VehicleType;
 
-use crate::{Args, Model};
+use crate::{Args, Backend};
 
 pub async fn process(
-    model: Model,
+    backend: Backend,
     ardupilot_file: PathBuf,
     venicle_type: VehicleType,
     save: bool,
 ) -> anyhow::Result<()> {
-    match &model {
-        Model::Local { path } if !path.ends_with(".gguf") => {
+    match &backend {
+        Backend::Local { path } if !path.ends_with(".gguf") => {
             Args::command()
                 .error(
                     clap::error::ErrorKind::InvalidValue,
@@ -25,9 +32,6 @@ pub async fn process(
         }
         _ => (),
     }
-
-    let backend = LocalLlama::new();
-    backend.download().await?;
 
     let dir = APP_DATA_DIR
         .join(format!("analyze_resylts_{}", time::UtcDateTime::now()).replace(' ', "_"));
@@ -58,13 +62,48 @@ pub async fn process(
         .inspect_err(|e| tracing::error!(error = ?e, "failed to save intermediate representation"));
     }
 
-    backend.load(model.into()).await?;
+    let processed = processed.to_string();
 
+    match backend {
+        Backend::Local { path } => run_local(Model::Local(path), &processed, save, &dir).await,
+        Backend::HuggingFace { model, owner, repo } => {
+            run_local(
+                Model::HuggingFace { model, owner, repo },
+                &processed,
+                save,
+                &dir,
+            )
+            .await
+        }
+        Backend::Remote {
+            api_key,
+            url,
+            model,
+        } => {
+            let backend = RemoteLlm::new(api_key, url, model);
+
+            analyze(&backend, &processed, save, &dir).await
+        }
+    }
+}
+
+async fn run_local(model: Model, processed: &str, save: bool, dir: &Path) -> anyhow::Result<()> {
+    let backend = LocalLlama::new(model);
+
+    backend.download().await?;
+    backend.load().await?;
+
+    analyze(&backend, processed, save, dir).await
+}
+
+async fn analyze<B: LlmBackend>(
+    backend: &B,
+    processed: &str,
+    save: bool,
+    dir: &Path,
+) -> anyhow::Result<()> {
     let aggregation_result = backend
-        .generate::<ullam_llm::aggregate::FlightAggregation>(
-            ullam_llm::AGGREGATE_PROMPT,
-            &processed.to_string(),
-        )
+        .generate::<ullam_llm::aggregate::FlightAggregation>(ullam_llm::AGGREGATE_PROMPT, processed)
         .await
         .context("aggregation stage")?;
 

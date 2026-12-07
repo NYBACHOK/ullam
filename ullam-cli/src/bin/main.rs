@@ -29,8 +29,8 @@ async fn main() -> anyhow::Result<()> {
     setup_logger(log_level);
 
     match command {
-        ullam_cli::Subcommand::Llm(model) => {
-            llm::process(model, ardupilot_file, vehicle_type, save).await?;
+        ullam_cli::Subcommand::Llm(backend) => {
+            llm::process(backend, ardupilot_file, vehicle_type, save).await?;
         }
         ullam_cli::Subcommand::IR { output } => {
             let output = match output {

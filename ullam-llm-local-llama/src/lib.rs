@@ -37,6 +37,7 @@ const TIMEOUT: Duration = Duration::from_mins(1);
 
 pub struct LocalLlama {
     data_dir: PathBuf,
+    model: Model,
     child: Mutex<Option<Child>>,
     is_loaded: AtomicBool,
     client: OpenAIClient<OpenAIConfig>,
@@ -44,18 +45,19 @@ pub struct LocalLlama {
 
 impl LocalLlama {
     #[must_use]
-    pub fn new() -> Self {
-        Self::with_data_dir(APP_DATA_DIR.join(LLM_DATA_DIR))
+    pub fn new(model: Model) -> Self {
+        Self::with_data_dir(APP_DATA_DIR.join(LLM_DATA_DIR), model)
     }
 
     #[must_use]
-    pub fn with_data_dir(dir: impl Into<PathBuf>) -> Self {
+    pub fn with_data_dir(dir: impl Into<PathBuf>, model: Model) -> Self {
         let config = OpenAIConfig::new()
             .with_api_base(LLM_API_BASE)
             .with_api_key("not-needed-for-local");
 
         Self {
             data_dir: dir.into(),
+            model,
             child: Mutex::new(None),
             is_loaded: AtomicBool::new(false),
             client: OpenAIClient::with_config(config),
@@ -86,13 +88,6 @@ impl LocalLlama {
     }
 }
 
-impl Default for LocalLlama {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[allow(async_fn_in_trait)]
 impl LlmBackend for LocalLlama {
     async fn download(&self) -> anyhow::Result<()> {
         let binary = serve::binary_location(&self.data_dir);
@@ -122,8 +117,8 @@ impl LlmBackend for LocalLlama {
         Ok(())
     }
 
-    async fn load(&self, model: Model) -> anyhow::Result<()> {
-        let model_path = get_or_load(model).await?;
+    async fn load(&self) -> anyhow::Result<()> {
+        let model_path = get_or_load(self.model.clone()).await?;
 
         {
             let mut child = self.child_lock()?;

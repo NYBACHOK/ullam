@@ -43,6 +43,12 @@ Or use a local GGUF model:
 cargo run --release -- --log-level info --ardupilot-file /path/to/flight.BIN local /path/to/model.gguf --save
 ```
 
+Or use a remote OpenAI-compatible provider:
+
+```bash
+cargo run --release -- --log-level info --ardupilot-file /path/to/flight.BIN remote <API_KEY> https://api.openai.com/v1 --save
+```
+
 The `--save` flag stores intermediate JSON outputs alongside the analysis results for easier debugging and review.
 
 ## Model recommendations
